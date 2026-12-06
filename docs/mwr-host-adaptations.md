@@ -25,6 +25,12 @@ that the native game's renderer frontend was removed.
 This does not import Baseplate's AppContainer/Steam ABI replacement. Shared
 ancestry and compatibility namespace names do not mean an H2 engine is running.
 
+## H1 campaign packages
+
+The launcher scans immediate children of `mods/` for an `info.json` with a display name and campaign assets. Selecting a package (or passing `-mod "mods/<directory>"`) enables its loose H1 scripts, menu initializers and optional standalone fastfile. The client converts a v66 zlib zone to native LZ4 blocks on first use. Its source digest identifies the cache across mod updates. The H1 compiler builds the loose scripts in memory. Unmodified script paths still resolve to stock assets. The H1 linker modifies bytecode in place, so each map receives fresh bytecode in its own script arena.
+
+The offline targets `mwr-gfl-model-zone-tests` and `mwr-gfl-script-tests` exercise fastfile conversion and script linking. The launcher probe accepts `--campaigns` to check package discovery against synthetic installations. For an in-game check, load `killhouse`, run `campaign_mod_status` and inspect the actor model names in `overlord-mwr/console.log`. Repeat after changing maps to exercise a fresh script arena.
+
 ## OpenXR wait deferral
 
 openxr_image_lifetime.cpp owns wait/release/destruction order for native D3D11

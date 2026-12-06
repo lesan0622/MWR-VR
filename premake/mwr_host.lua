@@ -4,6 +4,7 @@ return function()
 	local support = {
 		"arxan", "camera", "command", "console", "d3d11", "dvars", "exception",
 		"fastfiles", "filesystem", "game_data", "game_module", "game_text", "input",
+		"gfl_campaign", "gfl_models", "gfl_scripts",
 		"license_guard", "logger", "lui", "mwr_notifies", "scene_models", "scene_rigid_part", "scene_skeletal_model", "scene_surface_storage",
 		"scheduler", "scripting", "steam_proxy", "survey_heap", "thread_names", "ui_scripting"
 	}

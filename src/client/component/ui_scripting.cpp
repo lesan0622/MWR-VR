@@ -8,6 +8,7 @@
 #include "command.hpp"
 
 #include "filesystem.hpp"
+#include "gfl_campaign.hpp"
 #include "scripting.hpp"
 #include "fastfiles.hpp"
 #include "console.hpp"
@@ -55,6 +56,8 @@ namespace ui_scripting
 		{
 			std::string in_require_script;
 			std::unordered_map<std::string, std::string> loaded_scripts;
+			std::map<std::string, std::string> module_keys;
+			const std::pair<const std::string, std::string>* active_module{};
 			bool load_raw_script{};
 			std::string raw_script_name{};
 		};
@@ -134,20 +137,27 @@ namespace ui_scripting
 			}
 		}
 
-		void load_scripts()
+		std::optional<std::string> read_module(const std::filesystem::path& file)
 		{
-			// Use the same overlay precedence as ordinary filesystem reads. A
-			// complete local package may coexist with the old AppData cache.
-			for (const auto& script : modules::discover(filesystem::get_search_paths_rev()))
+			std::ifstream input(file, std::ios::binary | std::ios::ate);
+			const auto size = static_cast<std::streamoff>(input.tellg());
+			if (size < 0 || size > 2 * 1024 * 1024) return {};
+			std::string data(static_cast<size_t>(size), '\0');
+			input.seekg(0);
+			if (!input.read(data.data(), size)) return {};
+			return data;
+		}
+
+		void load_campaign_modules(const std::filesystem::path& directory)
+		{
+			for (const auto& module : modules::discover({directory.generic_string()}))
 			{
-				std::string data{};
-				if (!utils::io::read_file(script.initializer, &data))
+				if (auto data = read_module(module.initializer))
 				{
-					console::error("Failed to read LUI script '%s'\n", script.initializer.data());
-					continue; // Do not execute a stale cached copy after selecting an override.
+					print_loading_script(module.initializer);
+					load_script(module.initializer, *data);
 				}
-				print_loading_script(script.initializer);
-				load_script(script.initializer, data);
+				else console::error("Failed to read LUI script '%s'\n", module.initializer.c_str());
 			}
 		}
 
@@ -558,13 +568,12 @@ namespace ui_scripting
 			lua["table"]["unpack"] = lua["unpack"];
 			lua["luiglobals"] = lua;
 
-			// MWR: printmemoryusage (H2 0x14031F470) not rebound. Only the shared
-			// helpers and the VR options menu load; the H2 updater, campaign unlock,
-			// subtitle profile and on-disk mod scripts stay off (not ported).
 			load_script("lui_common", lui_common);
 			load_script("lua_json", lua_json);
 			load_script("lui_vr_height_art", lui_vr_height_art);
 			load_script("lui_vr_options", lui_vr_options);
+			if (const auto& mod = campaign_mod::selected())
+				load_campaign_modules(mod->directory);
 		}
 
 		void try_start()
@@ -594,37 +603,57 @@ namespace ui_scripting
 			hks_shutdown_hook.invoke<void>();
 		}
 
+		std::string local_module_path(const std::string& root, const std::string& name)
+		{
+			const auto folder = std::filesystem::path(root).parent_path();
+			if (folder.empty()) return {};
+			const auto relative = std::filesystem::path(name);
+			if (relative.has_root_path() || name.find(':') != std::string::npos
+				|| std::find(relative.begin(), relative.end(), "..") != relative.end()) return {};
+			const auto path = (folder / (name + ".lua")).generic_string();
+			return utils::io::file_exists(path) ? path : std::string{};
+		}
+
 		void* hks_package_require_stub(game::hks::lua_State* state)
 		{
-			const auto script = get_current_script();
-			const auto root = get_root_script(script);
-			globals.in_require_script = root;
+			globals.in_require_script = get_root_script(get_current_script());
+			globals.active_module = nullptr;
+			if (!globals.in_require_script.empty() && state->m_apistack.base < state->m_apistack.top)
+			{
+				const script_value argument = state->m_apistack.base[0];
+				if (argument.is<std::string>())
+				{
+					const auto path = local_module_path(globals.in_require_script,
+						utils::string::replace(argument.as<std::string>(), "~", "."));
+					if (!path.empty())
+					{
+						// HKS caches require() by its argument. Two UI folders can each have a main.lua.
+						const auto it = globals.module_keys.try_emplace(path,
+							"__mwr_local_" + std::to_string(globals.module_keys.size())).first;
+						globals.active_module = &*it;
+						state->m_apistack.base[0] = script_value(it->second).get_raw();
+					}
+				}
+			}
 			return hks_package_require_hook.invoke<void*>(state);
 		}
 
 		game::XAssetHeader db_find_xasset_header_stub(game::XAssetType type, const char* name, int allow_create_default)
 		{
 			if (!is_loaded_script(globals.in_require_script))
-			{
 				return game::DB_FindXAssetHeader(type, name, allow_create_default);
-			}
 
-			const auto folder = globals.in_require_script.substr(0, globals.in_require_script.find_last_of("/\\"));
-			std::string name_ = utils::string::replace(name, "~", ".");
-			const std::string target_script = folder + "/" + name_ + ".lua";
-
-			if (utils::io::file_exists(target_script))
+			const auto name_ = utils::string::replace(name, "~", ".");
+			const auto target = globals.active_module && globals.active_module->second == name
+				? globals.active_module->first : local_module_path(globals.in_require_script, name_);
+			if (!target.empty())
 			{
 				globals.load_raw_script = true;
-				globals.raw_script_name = target_script;
+				globals.raw_script_name = target;
 				return static_cast<game::XAssetHeader>(reinterpret_cast<game::LuaFile*>(1));
 			}
-			else if (name_.starts_with("ui/LUI/"))
-			{
-				return game::DB_FindXAssetHeader(type, name, allow_create_default);
-			}
-
-			return static_cast<game::XAssetHeader>(nullptr);
+			if (name_.starts_with("ui/LUI/")) return game::DB_FindXAssetHeader(type, name, allow_create_default);
+			return {};
 		}
 
 		int hks_load_stub(game::hks::lua_State* state, void* compiler_options, 
@@ -634,7 +663,10 @@ namespace ui_scripting
 			{
 				globals.load_raw_script = false;
 				globals.loaded_scripts[globals.raw_script_name] = globals.in_require_script;
-				return load_buffer(globals.raw_script_name, utils::io::read_file(globals.raw_script_name));
+				auto data = read_module(globals.raw_script_name);
+				if (!data) return load_buffer(globals.raw_script_name, "error('Unreadable LUI module')");
+				print_loading_script(globals.raw_script_name);
+				return load_buffer(globals.raw_script_name, *data);
 			}
 
 			return utils::hook::invoke<int>(0x1400B46F0 /* H2 0x1402D9410 */, state, compiler_options, reader, reader_data, chunk_name);
@@ -731,8 +763,7 @@ namespace ui_scripting
 			hks_shutdown_hook.create(0x1400FB370 /* H2 0x1403203B0 */, hks_shutdown_stub);
 
 			// MWR: the H2 unsafe-library removal below has no SP rebinding (h1-mod
-			// strips them in MP only). No on-disk Lua loads, so the stock LUI
-			// environment is unchanged.
+			// strips them in MP only).
 #if 0 // H2 addresses, kept for the future SP rebinding.
 			// remove unsafe functions
 			utils::hook::nop(0x1402D885A, 1);

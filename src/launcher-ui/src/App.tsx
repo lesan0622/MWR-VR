@@ -56,12 +56,13 @@ interface Preferences {
 }
 interface Bootstrap {
   ok: boolean;
+  campaigns: Array<{ directory: string; name: string }>;
   settings: SettingsState;
   preferences: Preferences;
   product: string;
   version: string;
   renderProbe?: boolean;
-  renderProbePage?: "settings" | "home";
+  renderProbePage?: "settings" | "home" | "campaigns";
 }
 const mainPages = ["play", "settings", "language", "help", "about"];
 const Help = lazy(() =>
@@ -158,10 +159,9 @@ function Launcher({ data }: { data: Bootstrap }) {
     () => translator(preferences.language),
     [preferences.language],
   );
-  const [page, setPage] = useState(
-    data.renderProbe && data.renderProbePage !== "home" ? "settings" : "play",
-  );
-  const [category, setCategory] = useState(data.renderProbe && data.renderProbePage !== "home" ? "calibration" : "basics");
+  const probeSettings = data.renderProbe && data.renderProbePage !== "home" && data.renderProbePage !== "campaigns";
+  const [page, setPage] = useState(probeSettings ? "settings" : "play");
+  const [category, setCategory] = useState(probeSettings ? "calibration" : "basics");
   const [startupNotice, setStartupNotice] = useState(true);
   const [helpState, setHelpState] = useState(initialHelpState);
   const [guide, setGuide] = useState(
@@ -175,6 +175,7 @@ function Launcher({ data }: { data: Bootstrap }) {
   const [riskBusy, setRiskBusy] = useState(false);
   const [launching, setLaunching] = useState(false);
   const [campaignUnlock, setCampaignUnlock] = useState(false);
+  const [campaignDirectory, setCampaignDirectory] = useState("");
   const [checking, setChecking] = useState(false);
   const [preflight, setPreflight] = useState<PreflightReport | null>(null);
   const [fixing, setFixing] = useState<string | null>(null);
@@ -190,6 +191,17 @@ function Launcher({ data }: { data: Bootstrap }) {
   const disabled = launching || checking || !!preflight || startupNotice;
   useEffect(() => {
     if (!data.renderProbe) return;
+    if (data.renderProbePage === "campaigns") {
+      const home = document.querySelector(".home-page");
+      const select = home?.querySelector<HTMLSelectElement>("#campaign-mod");
+      const label = home?.querySelector<HTMLLabelElement>('label[for="campaign-mod"]');
+      void bridge!.request("renderer.ready", {
+        ok: !!home, selected: select?.value ?? null,
+        options: Array.from(select?.options ?? [], (item) => ({ value: item.value, label: item.text })),
+        labelVisible: !!label?.textContent?.trim() && label.getClientRects().length > 0,
+      });
+      return;
+    }
     void Promise.all([
       document.fonts.load('15px "HModMix-Medium"', "OpenXR 123"),
       document.fonts.load('18px "HModMixGothic-Regular"', "OVERLORD"),
@@ -463,6 +475,7 @@ function Launcher({ data }: { data: Bootstrap }) {
     try {
       const result = await bridge!.request<LaunchResult>("game.launch", {
         campaignUnlock,
+        campaignDirectory,
         warnings: report.issues
           .filter((issue) => issue.severity === "warning")
           .map((issue) => issue.id),
@@ -671,6 +684,9 @@ function Launcher({ data }: { data: Bootstrap }) {
             revealReady={!startupNotice}
             runtime={String(controller.draft.vr_runtimeBackend)}
             choices={controller.state.choices.vr_runtimeBackend}
+            campaigns={data.campaigns}
+            campaignDirectory={campaignDirectory}
+            onCampaignChange={setCampaignDirectory}
             launching={launching}
             checking={checking}
             launchDisabled={

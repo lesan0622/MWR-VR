@@ -12,6 +12,9 @@ export function HomePage({
   revealReady,
   runtime,
   choices,
+  campaigns,
+  campaignDirectory,
+  onCampaignChange,
   launching,
   checking,
   launchDisabled,
@@ -26,6 +29,9 @@ export function HomePage({
   revealReady: boolean;
   runtime: string;
   choices: Array<{ value: string; labelKey: string }>;
+  campaigns: Array<{ directory: string; name: string }>;
+  campaignDirectory: string;
+  onCampaignChange: (directory: string) => void;
   launching: boolean;
   checking: boolean;
   launchDisabled: boolean;
@@ -59,6 +65,18 @@ export function HomePage({
               ))}
             </select>
           </div>
+          {campaigns.length > 0 && (
+            <div className="home-runtime">
+              <label htmlFor="campaign-mod">{t("launcher.campaign")}</label>
+              <select id="campaign-mod" value={campaignDirectory} disabled={launchDisabled}
+                onChange={(event) => onCampaignChange(event.currentTarget.value)}>
+                <option value="">{t("launcher.stockCampaign")}</option>
+                {campaigns.map(({ directory, name }) => (
+                  <option key={directory} value={directory}>{name}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <button
             className="button primary home-launch"
             disabled={launchDisabled}

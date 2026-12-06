@@ -16,8 +16,8 @@ namespace scripting
 {
 	namespace
 	{
-		// MWR (H1 SP) has no GSC context. Its builtin ids match the H1 PC
-		// catalog: functions 1..0x30a, methods 0x8000..0x8586.
+		// Native builtin lookups use the H1 PC catalog directly:
+		// functions 1..0x30a, methods 0x8000..0x8586.
 		const std::unordered_map<std::string_view, std::uint16_t>& builtin_ids(const bool methods)
 		{
 			static const auto build = [](const auto& list)

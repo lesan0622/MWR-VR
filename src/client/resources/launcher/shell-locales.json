@@ -1,5 +1,7 @@
 {
   "en": {
+    "launcher.campaign": "Campaign",
+    "launcher.stockCampaign": "Original campaign",
     "launcher.loading": "Loading launcher…",
     "launcher.hostRequired": "Open this interface through MWR VR to connect to the game settings.",
     "launcher.busy": "Wait for the current operation to finish.",
@@ -18,6 +20,8 @@
     "launcher.close": "Close"
   },
   "zh-CN": {
+    "launcher.campaign": "战役",
+    "launcher.stockCampaign": "原版战役",
     "launcher.loading": "正在加载启动器…",
     "launcher.hostRequired": "请通过 MWR VR 打开此界面，以连接游戏设置。",
     "launcher.busy": "请等待当前操作完成。",
@@ -36,6 +40,8 @@
     "launcher.close": "关闭"
   },
   "zh-TW": {
+    "launcher.campaign": "戰役",
+    "launcher.stockCampaign": "原版戰役",
     "launcher.loading": "正在載入啟動器…",
     "launcher.hostRequired": "請透過 MWR VR 開啟此介面，以連接遊戲設定。",
     "launcher.busy": "請等待目前的操作完成。",
@@ -54,6 +60,8 @@
     "launcher.close": "關閉"
   },
   "fr": {
+    "launcher.campaign": "Campagne",
+    "launcher.stockCampaign": "Campagne d’origine",
     "launcher.loading": "Chargement du lanceur…",
     "launcher.hostRequired": "Ouvrez cette interface via MWR VR pour accéder aux paramètres du jeu.",
     "launcher.busy": "Attendez la fin de l’opération en cours.",
@@ -72,6 +80,8 @@
     "launcher.close": "Fermer"
   },
   "de": {
+    "launcher.campaign": "Kampagne",
+    "launcher.stockCampaign": "Originalkampagne",
     "launcher.loading": "Launcher wird geladen…",
     "launcher.hostRequired": "Öffne diese Oberfläche über MWR VR, um auf die Spieleinstellungen zuzugreifen.",
     "launcher.busy": "Warte, bis der aktuelle Vorgang abgeschlossen ist.",
@@ -90,6 +100,8 @@
     "launcher.close": "Schließen"
   },
   "es": {
+    "launcher.campaign": "Campaña",
+    "launcher.stockCampaign": "Campaña original",
     "launcher.loading": "Cargando el lanzador…",
     "launcher.hostRequired": "Abre esta interfaz mediante MWR VR para acceder a los ajustes del juego.",
     "launcher.busy": "Espera a que termine la operación actual.",
@@ -108,6 +120,8 @@
     "launcher.close": "Cerrar"
   },
   "ru": {
+    "launcher.campaign": "Кампания",
+    "launcher.stockCampaign": "Оригинальная кампания",
     "launcher.loading": "Загрузка лаунчера…",
     "launcher.hostRequired": "Откройте этот интерфейс через MWR VR для доступа к настройкам игры.",
     "launcher.busy": "Дождитесь завершения текущей операции.",
@@ -126,6 +140,8 @@
     "launcher.close": "Закрыть"
   },
   "ja": {
+    "launcher.campaign": "キャンペーン",
+    "launcher.stockCampaign": "オリジナルキャンペーン",
     "launcher.loading": "ランチャーを読み込み中…",
     "launcher.hostRequired": "ゲーム設定に接続するには MWR VR からこの画面を開いてください。",
     "launcher.busy": "現在の操作が完了するまでお待ちください。",
@@ -144,6 +160,8 @@
     "launcher.close": "閉じる"
   },
   "ko": {
+    "launcher.campaign": "캠페인",
+    "launcher.stockCampaign": "기본 캠페인",
     "launcher.loading": "런처 불러오는 중…",
     "launcher.hostRequired": "게임 설정에 연결하려면 MWR VR에서 이 화면을 여세요.",
     "launcher.busy": "현재 작업이 끝날 때까지 기다려 주세요.",

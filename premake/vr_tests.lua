@@ -13,6 +13,20 @@ return function()
 		files {"./tests/vr/mwr_scene_surface_storage_tests.cpp"}
 		includedirs {"./src/client"}
 
+	test_executable("mwr-gfl-model-zone-tests", "gfl-models")
+		files {"./tests/gfl_model_zone_tests.cpp"}
+		includedirs {"./src/client"}
+		lz4.import()
+		zlib.import()
+
+	test_executable("mwr-gfl-script-tests", "gfl-scripts")
+		files {"./tests/gfl_script_tests.cpp", "./src/client/component/gfl_scripts.cpp",
+			"./src/common/utils/compression.cpp"}
+		includedirs {"./tests/vr", "./src/client"}
+		gsl.import()
+		gsc_tool.import()
+		minizip.import()
+
 	test_executable("mwr-host-adaptation-tests", "mwr-host")
 		files {"./tests/vr/mwr_host_adaptation_tests.cpp", "./src/client/component/game_data.cpp",
 			"./src/client/component/vr/engine_stereo_view.cpp", "./src/client/component/vr/engine_stereo_bridge.cpp",

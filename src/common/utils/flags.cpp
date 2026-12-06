@@ -3,6 +3,7 @@
 #include "nt.hpp"
 
 #include <shellapi.h>
+#include <filesystem>
 
 namespace utils::flags
 {
@@ -43,7 +44,12 @@ namespace utils::flags
 					{
 						const auto& flag = last_flag.value();
 
-						flags[flag] = string::convert(wide_flag);
+						if (string::to_lower(flag) == "mod")
+						{
+							const auto utf8 = std::filesystem::path(wide_flag).u8string();
+							flags[flag] = std::string(utf8.begin(), utf8.end());
+						}
+						else flags[flag] = string::convert(wide_flag);
 						last_flag = {};
 					}
 				}
